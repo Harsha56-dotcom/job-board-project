@@ -10,7 +10,7 @@ export default function Home() {
   useEffect(() => {
     const fetchJobs = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/jobs');
+        const response = await fetch('https://job-board-project-0nhv.onrender.com/api/jobs');
         const data = await response.json();
         setJobs(data);
       } catch (error) {

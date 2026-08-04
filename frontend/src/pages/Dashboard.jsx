@@ -13,7 +13,7 @@ export default function Dashboard() {
 
   const fetchJobs = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/jobs');
+      const response = await fetch('https://job-board-project-0nhv.onrender.com/api/jobs');
       const data = await response.json();
       setJobs(data);
     } catch (error) {
@@ -40,10 +40,11 @@ export default function Dashboard() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const url = editId 
-        ? `http://localhost:5000/api/jobs/${editId}` 
-        : 'http://localhost:5000/api/jobs';
-      
+      const url = editId
+
+         ? `https://job-board-project-0nhv.onrender.com/api/jobs/${editId}`
+         : 'https://job-board-project-0nhv.onrender.com/api/jobs';
+
       const method = editId ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
@@ -73,7 +74,7 @@ export default function Dashboard() {
     if (!window.confirm("Are you sure you want to delete this job posting?")) return;
 
     try {
-      const response = await fetch(`http://localhost:5000/api/jobs/${id}`, {
+      const response = await fetch(`https://job-board-project-0nhv.onrender.com/api/jobs/${id}`, {
         method: 'DELETE'
       });
       if (response.ok) fetchJobs();
