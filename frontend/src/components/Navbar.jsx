@@ -1,27 +1,39 @@
-import { Link } from 'react-router-dom';
+import React from 'react';
 
-export default function Navbar() {
+export default function Navbar({ activePage, setActivePage }) {
   return (
-    <nav className="bg-white shadow-sm border-b px-6 py-4">
-      <div className="max-w-7xl mx-auto flex justify-between items-center">
-        {/* The Logo */}
-        <Link to="/" className="text-2xl font-bold text-blue-600 tracking-tight">
-          JobBoard.
-        </Link>
-        
-        {/* The Navigation Links */}
-        <div className="flex gap-6 items-center">
-          <Link to="/" className="text-gray-600 hover:text-blue-600 font-medium transition-colors">
+    <header className="sticky top-0 z-50 backdrop-blur-md bg-white/80 border-b border-slate-200/80">
+      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        {/* Brand Logo */}
+        <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActivePage && setActivePage('home')}>
+          <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-indigo-200">
+            J
+          </div>
+          <span className="text-xl font-bold tracking-tight text-slate-900">
+            Job<span className="text-indigo-600">Board</span>
+          </span>
+        </div>
+
+        {/* Navigation Links */}
+        <nav className="flex items-center gap-3">
+          <button
+            onClick={() => setActivePage && setActivePage('home')}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activePage === 'home'
+                ? 'text-slate-900 bg-slate-100'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
             Find Jobs
-          </Link>
-          <Link 
-            to="/dashboard" 
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
+          </button>
+          <button
+            onClick={() => setActivePage && setActivePage('dashboard')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-sm hover:shadow"
           >
             Recruiter Portal
-          </Link>
-        </div>
+          </button>
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 }
