@@ -1,12 +1,9 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export default function Dashboard() {
   const [jobs, setJobs] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // 1. New state to track if we are editing an existing job (holds the ID)
   const [editId, setEditId] = useState(null);
-  
   const [formData, setFormData] = useState({
     title: '', company: '', type: 'Full-time', location: '', salary: '', description: ''
   });
@@ -29,50 +26,42 @@ export default function Dashboard() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Helper function to safely close and reset the modal
   const closeModal = () => {
     setIsModalOpen(false);
     setEditId(null);
     setFormData({ title: '', company: '', type: 'Full-time', location: '', salary: '', description: '' });
   };
 
-  // 2. Updated Submit: Handles both POST (Create) and PUT (Update)
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const url = editId
+      ? `https://job-board-project-0nhv.onrender.com/api/jobs/${editId}`
+      : 'https://job-board-project-0nhv.onrender.com/api/jobs';
+    const method = editId ? 'PUT' : 'POST';
+
     try {
-      const url = editId
-
-         ? `https://job-board-project-0nhv.onrender.com/api/jobs/${editId}`
-         : 'https://job-board-project-0nhv.onrender.com/api/jobs';
-
-      const method = editId ? 'PUT' : 'POST';
-
       const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       });
-      
       if (response.ok) {
         closeModal();
-        fetchJobs(); 
+        fetchJobs();
       }
     } catch (error) {
       console.error('Error saving job:', error);
     }
   };
 
-  // 3. Populate form for Editing
   const handleEdit = (job) => {
-    setFormData(job); // Fills the form with the existing job data
-    setEditId(job.id); // Tells handleSubmit to use PUT instead of POST
+    setFormData(job);
+    setEditId(job.id);
     setIsModalOpen(true);
   };
 
-  // 4. Handle Deleting with a confirmation prompt
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this job posting?")) return;
-
+    if (!window.confirm('Are you sure you want to delete this job posting?')) return;
     try {
       const response = await fetch(`https://job-board-project-0nhv.onrender.com/api/jobs/${id}`, {
         method: 'DELETE'
@@ -83,84 +72,205 @@ export default function Dashboard() {
     }
   };
 
+  // Quick stats calculations
+  const totalJobs = jobs.length;
+  const remoteJobs = jobs.filter((j) => j.type === 'Remote' || j.location.toLowerCase().includes('remote')).length;
+  const fullTimeJobs = jobs.filter((j) => j.type === 'Full-time').length;
+
   return (
-    <div className="px-6 pb-12 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center py-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Recruiter Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage your job postings here.</p>
+    <div className="min-h-screen bg-slate-50/50 py-10 px-6">
+      <div className="max-w-7xl mx-auto space-y-8">
+        
+        {/* Top Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Recruiter Dashboard</h1>
+            <p className="text-sm text-slate-500 mt-1">Manage active listings, create new roles, and monitor status.</p>
+          </div>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Post New Job
+          </button>
         </div>
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-md font-medium transition-colors"
-        >
-          + Post New Job
-        </button>
+
+        {/* Analytics Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Listings</p>
+            <p className="text-3xl font-extrabold text-slate-900 mt-2">{totalJobs}</p>
+          </div>
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Full-Time Roles</p>
+            <p className="text-3xl font-extrabold text-indigo-600 mt-2">{fullTimeJobs}</p>
+          </div>
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Remote Positions</p>
+            <p className="text-3xl font-extrabold text-emerald-600 mt-2">{remoteJobs}</p>
+          </div>
+        </div>
+
+        {/* Listings Table Container */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="font-bold text-slate-900">Active Postings</h2>
+            <span className="text-xs font-medium text-slate-500">Auto-synced with TiDB Cloud</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50/50 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100">
+                  <th className="py-3.5 px-6">Job Title</th>
+                  <th className="py-3.5 px-6">Company</th>
+                  <th className="py-3.5 px-6">Type</th>
+                  <th className="py-3.5 px-6">Location</th>
+                  <th className="py-3.5 px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {jobs.map((job) => (
+                  <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-4 px-6 font-semibold text-slate-900">{job.title}</td>
+                    <td className="py-4 px-6 text-slate-600">{job.company}</td>
+                    <td className="py-4 px-6">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                        {job.type}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 text-slate-600">{job.location}</td>
+                    <td className="py-4 px-6 text-right space-x-3">
+                      <button
+                        onClick={() => handleEdit(job)}
+                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(job.id)}
+                        className="text-xs font-semibold text-rose-600 hover:text-rose-800 transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-gray-50 border-b border-gray-200 text-gray-700">
-              <th className="p-4 font-semibold">Job Title</th>
-              <th className="p-4 font-semibold">Company</th>
-              <th className="p-4 font-semibold">Type</th>
-              <th className="p-4 font-semibold">Location</th>
-              <th className="p-4 font-semibold text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map(job => (
-              <tr key={job.id} className="border-b border-gray-100 hover:bg-gray-50">
-                <td className="p-4 text-gray-900 font-medium">{job.title}</td>
-                <td className="p-4 text-gray-600">{job.company}</td>
-                <td className="p-4 text-gray-600">{job.type}</td>
-                <td className="p-4 text-gray-600">{job.location}</td>
-                <td className="p-4 flex justify-end gap-3">
-                  <button onClick={() => handleEdit(job)} className="text-blue-600 hover:text-blue-800 font-medium">
-                    Edit
-                  </button>
-                  <button onClick={() => handleDelete(job.id)} className="text-red-600 hover:text-red-800 font-medium">
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
+      {/* Styled Modal for Adding / Editing Jobs */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-8 w-full max-w-lg shadow-xl">
-            {/* Dynamic Modal Title */}
-            <h2 className="text-2xl font-bold mb-6">
-              {editId ? 'Edit Job Posting' : 'Post a New Job'}
-            </h2>
-            
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input required name="title" value={formData.title} onChange={handleChange} placeholder="Job Title" className="border p-2 rounded w-full" />
-              <input required name="company" value={formData.company} onChange={handleChange} placeholder="Company Name" className="border p-2 rounded w-full" />
-              
-              <div className="flex gap-4">
-                <select name="type" value={formData.type} onChange={handleChange} className="border p-2 rounded w-1/2">
-                  <option value="Full-time">Full-time</option>
-                  <option value="Part-time">Part-time</option>
-                  <option value="Remote">Remote</option>
-                </select>
-                <input required name="location" value={formData.location} onChange={handleChange} placeholder="Location" className="border p-2 rounded w-1/2" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h3 className="text-lg font-bold text-slate-900">
+                {editId ? 'Edit Job Posting' : 'Post a New Job'}
+              </h3>
+              <button onClick={closeModal} className="text-slate-400 hover:text-slate-600 text-xl font-bold">
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Job Title</label>
+                <input
+                  type="text"
+                  name="title"
+                  required
+                  value={formData.title}
+                  onChange={handleChange}
+                  placeholder="e.g. Senior Frontend Engineer"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-600"
+                />
               </div>
 
-              <input required name="salary" value={formData.salary} onChange={handleChange} placeholder="Salary" className="border p-2 rounded w-full" />
-              <textarea required name="description" value={formData.description} onChange={handleChange} placeholder="Job Description" rows="4" className="border p-2 rounded w-full"></textarea>
-              
-              <div className="flex justify-end gap-4 mt-4">
-                <button type="button" onClick={closeModal} className="text-gray-500 hover:text-gray-700 font-medium px-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Company</label>
+                  <input
+                    type="text"
+                    name="company"
+                    required
+                    value={formData.company}
+                    onChange={handleChange}
+                    placeholder="e.g. Acme Corp"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Job Type</label>
+                  <select
+                    name="type"
+                    value={formData.type}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-600"
+                  >
+                    <option value="Full-time">Full-time</option>
+                    <option value="Part-time">Part-time</option>
+                    <option value="Remote">Remote</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Location</label>
+                  <input
+                    type="text"
+                    name="location"
+                    required
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="e.g. Remote / Colombo"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Salary ($)</label>
+                  <input
+                    type="number"
+                    name="salary"
+                    value={formData.salary}
+                    onChange={handleChange}
+                    placeholder="e.g. 85000"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea
+                  name="description"
+                  rows="3"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Provide role requirements and expectations..."
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-600"
+                ></textarea>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                >
                   Cancel
                 </button>
-                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-medium">
-                  {/* Dynamic Button Text */}
-                  {editId ? 'Update Job' : 'Post Job'}
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200"
+                >
+                  {editId ? 'Save Changes' : 'Post Job'}
                 </button>
               </div>
             </form>
